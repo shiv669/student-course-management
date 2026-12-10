@@ -225,3 +225,48 @@ def update_student(student_id):
     except Error:
         conn.rollback()
         raise
+
+@students.route("/students/<int:student_id>", methods=["DELETE"])
+def delete_student(student_id):
+    if student_id <= 0 or student_id > 9999:
+        return jsonify({"error": "invalid student ID"}), 400
+
+    mode = request.args.get("mode", "restrict")
+
+    if mode != "delete" and mode != "restrict":
+        return jsonify({"error": "invalid deletion mode"}), 400
+
+    conn = get_db()
+
+    try:
+        with conn.cursor() as cursor:
+            query = """
+                select student_id, course_id
+                from students
+                where student_id = %s
+                for update
+            """
+
+            cursor.execute(query, (student_id,))
+            student = cursor.fetchone()
+
+            if student is None:
+                conn.rollback()
+                return jsonify({"error": "student not found"}), 404
+
+            if mode == "restrict" and student["course_id"] is not None:
+                conn.rollback()
+                return jsonify({
+                    "error": "student is associated with a course"
+                }), 409
+
+            query = "delete from students where student_id = %s"
+            cursor.execute(query, (student_id,))
+
+        conn.commit()
+
+        return "", 204
+
+    except Error:
+        conn.rollback()
+        raise

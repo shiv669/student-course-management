@@ -102,3 +102,18 @@ from overwriting unrelated student information.
 
 Used transactions to commit successful updates
 and roll back failed operations.
+
+## Student deletion
+
+Added a DELETE endpoint with two deletion modes.
+
+The restrict mode prevents deleting students who
+are associated with a course.
+
+The delete mode removes the student without affecting
+the associated course or other enrolled students.
+
+Restricted deletion is the default behaviour.
+
+Used transactions to commit successful deletions
+and roll back failed operations.
