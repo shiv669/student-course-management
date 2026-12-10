@@ -89,3 +89,30 @@ def add_course():
     except UniqueViolation:
         conn.rollback()
         return jsonify({"error": "course code already exists"}), 409
+
+@courses.route("/courses/<int:course_id>/students", methods=["GET"])
+def get_course_students(course_id):
+    if course_id <= 0 or course_id > 9999:
+        return jsonify({"error": "invalid course ID"}), 400
+
+    conn = get_db()
+
+    with conn.cursor() as cursor:
+        query = "select course_id from courses where course_id = %s"
+        cursor.execute(query, (course_id,))
+        course = cursor.fetchone()
+
+        if course is None:
+            return jsonify({"error": "course not found"}), 404
+
+        query = """
+            select student_id, first_name, last_name, email, course_id
+            from students
+            where course_id = %s
+            order by student_id
+        """
+
+        cursor.execute(query, (course_id,))
+        rows = cursor.fetchall()
+
+    return jsonify(rows), 200
