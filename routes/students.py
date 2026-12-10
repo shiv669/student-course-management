@@ -5,6 +5,8 @@ from psycopg import Error
 from psycopg.errors import UniqueViolation, ForeignKeyViolation
 from db import get_db
 
+from auth import insert_account
+
 students = Blueprint("students", __name__)
 
 
@@ -98,10 +100,23 @@ def validate_student(data, partial=False):
 def add_student():
     data = request.get_json(silent=True)
 
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid JSON body"}), 400
+
+    password = data.pop("password", None)
+
     error = validate_student(data)
 
     if error is not None:
         return jsonify({"error": error}), 400
+
+    if not isinstance(password, str):
+        return jsonify({"error": "Password is required"}), 400
+
+    if len(password) < 12 or len(password) > 128:
+        return jsonify({
+            "error": "Password must contain 12 to 128 characters"
+        }), 400
 
     first_name = data["first_name"]
     last_name = data["last_name"]
@@ -109,6 +124,58 @@ def add_student():
     course_id = data["course_id"]
 
     conn = get_db()
+
+    try:
+        with conn.cursor() as cursor:
+            query = "select course_id from courses where course_id = %s"
+
+            cursor.execute(query, (course_id,))
+            course = cursor.fetchone()
+
+            if course is None:
+                conn.rollback()
+                return jsonify({"error": "course not found"}), 404
+
+            query = """
+                insert into students
+                (first_name, last_name, email, course_id)
+                values (%s, %s, %s, %s)
+                returning student_id, first_name, last_name, email, course_id
+            """
+
+            values = (first_name, last_name, email, course_id)
+
+            cursor.execute(query, values)
+            student = cursor.fetchone()
+
+            student_id = student["student_id"]
+            username = "student_" + str(student_id)
+
+            insert_account(
+                cursor, username, password, "student", student_id
+            )
+
+        conn.commit()
+
+        student["username"] = username
+
+        return jsonify(student), 201
+
+    except UniqueViolation as e:
+        conn.rollback()
+
+        if e.diag.table_name == "students":
+            return jsonify({"error": "email already exists"}), 409
+
+        return jsonify({"error": "account already exists"}), 409
+
+    except ForeignKeyViolation:
+        conn.rollback()
+        return jsonify({"error": "course not found"}), 404
+
+    except Error:
+        conn.rollback()
+        raise
 
 @students.route("/students", methods=["GET"])
 def get_students():

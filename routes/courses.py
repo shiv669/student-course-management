@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, g
 from psycopg.errors import UniqueViolation
 from db import get_db
 
@@ -16,17 +16,37 @@ def get_courses():
 
 @courses.route("/courses/<int:course_id>", methods=["GET"])
 def get_course(course_id):
+    if course_id <= 0 or course_id > 9999:
+        return jsonify({"error": "Invalid course ID"}), 400
+
     conn = get_db()
 
     with conn.cursor() as cursor:
-        query = "select * from courses where course_id=%s"
-        cursor.execute(query, (course_id,))
-        row = cursor.fetchone()
+        if g.user["role"] == "student":
+            query = """
+                select c.*
+                from courses c
+                join students s
+                on c.course_id = s.course_id
+                where c.course_id = %s
+                and s.student_id = %s
+            """
 
-    if row is None:
-        return jsonify({"message": "course not found"}), 404
+            cursor.execute(query, (course_id, g.user["student_id"]))
+            course = cursor.fetchone()
 
-    return jsonify(row), 200
+            if course is None:
+                return jsonify({"error": "access denied"}), 403
+
+        else:
+            query = "select * from courses where course_id = %s"
+            cursor.execute(query, (course_id,))
+            course = cursor.fetchone()
+
+            if course is None:
+                return jsonify({"error": "course not found"}), 404
+
+    return jsonify(course), 200
 
 @courses.route("/courses", methods=["POST"])
 def add_course():

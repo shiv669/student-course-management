@@ -117,3 +117,28 @@ Restricted deletion is the default behaviour.
 
 Used transactions to commit successful deletions
 and roll back failed operations.
+
+## Authentication and authorization
+
+Created a users table to store account credentials
+separately from student records.
+
+Implemented HTTP Basic Authentication using Flask.
+
+Used Werkzeug to hash and verify passwords.
+
+Added admin and student roles.
+
+Used Flask before_request to check authentication
+and permissions before executing protected endpoints.
+
+Restricted students to their own information
+and assigned course.
+
+Created a terminal program for initial account setup.
+
+Created student accounts during registration using
+the same database transaction.
+
+Used cascading deletion to remove student accounts
+when the corresponding student is deleted.
