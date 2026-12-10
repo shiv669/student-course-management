@@ -2,6 +2,7 @@ import os
 import psycopg
 from psycopg.rows import dict_row
 from dotenv import load_dotenv
+from flask import g
 
 load_dotenv()
 
@@ -16,3 +17,15 @@ def connect_db():
     )
 
     return conn
+
+def get_db():
+    if "db" not in g:
+        g.db = connect_db()
+
+    return g.db
+
+def close_db(error=None):
+    conn = g.pop("db", None)
+
+    if conn is not None:
+        conn.close()

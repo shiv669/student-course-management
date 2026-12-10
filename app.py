@@ -1,23 +1,38 @@
 from flask import Flask, jsonify
-from db import connect_db
+from db import get_db, close_db
 
 app = Flask(__name__)
+
+app.teardown_appcontext(close_db)
 
 @app.route("/", methods=["GET"])
 def home():
     return jsonify({"message": "application started"}), 200
 
+
 @app.route("/api/courses", methods=["GET"])
 def get_courses():
-    conn = connect_db()
-    cursor = conn.cursor()
+    conn = get_db()
 
-    try:
+    with conn.cursor() as cursor:
         cursor.execute("select * from courses order by course_id")
         courses = cursor.fetchall()
 
-        return jsonify(courses), 200
+    return jsonify(courses), 200
 
-    finally:
-        cursor.close()
-        conn.close()
+
+
+#@app.route("/api/courses", methods=["GET"])
+#def get_courses():
+#    conn = connect_db()
+#    cursor = conn.cursor()
+
+#    try:
+#        cursor.execute("select * from courses order by course_id")
+#        courses = cursor.fetchall()
+
+#        return jsonify(courses), 200
+
+#    finally:
+#        cursor.close()
+#        conn.close() 
