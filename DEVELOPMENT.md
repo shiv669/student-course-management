@@ -36,3 +36,22 @@ course records without an additional SELECT query.
 
 Handled duplicate course codes using the database's
 unique constraint and transaction rollback.
+
+## Student registration
+
+Created a separate Blueprint for student endpoints.
+
+Added validation for required fields, data types,
+name lengths, email format and course IDs.
+
+Checked course existence before inserting a student.
+
+Used the database foreign key as additional protection
+against invalid course associations.
+
+Used the unique email constraint to prevent duplicate
+student registration.
+
+Added transaction commit and rollback handling.
+
+Used RETURNING to retrieve the newly created student.

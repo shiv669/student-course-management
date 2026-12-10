@@ -1,12 +1,14 @@
 from flask import Flask, jsonify
 from db import get_db, close_db
 from routes.courses import courses
+from routes.students import students
 
 app = Flask(__name__)
 
 app.teardown_appcontext(close_db)
 
 app.register_blueprint(courses, url_prefix="/api")
+app.register_blueprint(students, url_prefix="/api")
 
 @app.route("/", methods=["GET"])
 def home():
