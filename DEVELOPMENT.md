@@ -167,3 +167,26 @@ A separate local standard-library HTTP harness run recorded 39 passed,
 0 failed across 39 requests. This is distinct from the Postman Runner
 result above. The temporary student and login account from that harness
 were deleted; the course remained.
+
+## Final assignment verification
+
+All 18 items were checked against the SQL schema, route/authentication code, and the recorded local HTTP and Postman runs.
+
+- [x] Course table and constraints
+- [x] Student-to-course foreign key
+- [x] Registration validates course association
+- [x] Student retrieval includes course information
+- [x] Course roster filters by requested course
+- [x] Selected student fields can be updated
+- [x] Student course can be reassigned
+- [x] Restricted deletion preserves enrolled student
+- [x] Normal deletion removes student and login account, retaining course
+- [x] Failed update rolls back without partial changes
+- [x] Administrator permissions
+- [x] Student ownership checks
+- [x] Student read-only access restrictions
+- [x] Password hashing and verification
+- [x] Missing and invalid authentication rejection
+- [x] SQL schema and seed scripts are present for setup
+- [x] Postman v2.1 collection exported
+- [x] Testing results saved in `postman/test_results.md`
