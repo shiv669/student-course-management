@@ -1,0 +1,1309 @@
+{
+  "info": {
+    "name": "Student Course Management",
+    "description": "Local API collection. Set admin_password and student_password as local Postman values; they are intentionally blank in this export. Run the Student Lifecycle folder in order.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "basic",
+    "basic": [
+      {
+        "key": "username",
+        "value": "{{admin_username}}",
+        "type": "string"
+      },
+      {
+        "key": "password",
+        "value": "{{admin_password}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:5000"
+    },
+    {
+      "key": "admin_username",
+      "value": "admin"
+    },
+    {
+      "key": "admin_password",
+      "value": ""
+    },
+    {
+      "key": "student_username",
+      "value": ""
+    },
+    {
+      "key": "student_password",
+      "value": ""
+    },
+    {
+      "key": "student_email",
+      "value": ""
+    },
+    {
+      "key": "student_id",
+      "value": ""
+    },
+    {
+      "key": "course_id",
+      "value": ""
+    },
+    {
+      "key": "new_course_id",
+      "value": ""
+    },
+    {
+      "key": "other_student_id",
+      "value": ""
+    },
+    {
+      "key": "nonexistent_course_id",
+      "value": ""
+    },
+    {
+      "key": "nonexistent_student_id",
+      "value": ""
+    },
+    {
+      "key": "duplicate_course_code",
+      "value": ""
+    },
+    {
+      "key": "new_course_code",
+      "value": ""
+    },
+    {
+      "key": "invalid_course_id",
+      "value": ""
+    },
+    {
+      "key": "invalid_student_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Student Lifecycle",
+      "description": "Run this folder sequentially. It creates and then deletes one temporary student and account.",
+      "item": [
+        {
+          "name": "Get courses and set test IDs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/courses"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin authentication and course retrieval succeed', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code !== 200) {",
+                  "  pm.execution.setNextRequest(null);",
+                  "} else {",
+                  "  const courses = pm.response.json();",
+                  "  pm.test('At least two courses exist', function () { pm.expect(courses).to.be.an('array').with.length.greaterThan(1); });",
+                  "  if (!Array.isArray(courses) || courses.length < 2) pm.execution.setNextRequest(null);",
+                  "  if (Array.isArray(courses) && courses.length > 1) {",
+                  "  pm.collectionVariables.set('course_id', String(courses[0].course_id));",
+                  "  pm.collectionVariables.set('new_course_id', String(courses[1].course_id));",
+                  "  pm.collectionVariables.set('duplicate_course_code', courses[0].course_code);",
+                  "  const used = courses.map(c => Number(c.course_id));",
+                  "  let candidate = 1;",
+                  "  while (used.includes(candidate) && candidate <= 9999) candidate++;",
+                  "  pm.collectionVariables.set('nonexistent_course_id', String(candidate));",
+                  "  let invalidCourse = 9999;",
+                  "  while (used.includes(invalidCourse) && invalidCourse > 0) invalidCourse--;",
+                  "  pm.collectionVariables.set('invalid_course_id', String(invalidCourse));",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register temporary student",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Postman\",\n  \"last_name\": \"Test\",\n  \"email\": \"{{student_email}}\",\n  \"course_id\": {{course_id}},\n  \"password\": \"{{student_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/students"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('student_email', 'postman-' + Date.now() + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('student_password is set to 12-128 characters', function () {",
+                  "  const password = pm.variables.get('student_password');",
+                  "  pm.expect(typeof password === 'string' && password.length >= 12 && password.length <= 128).to.eql(true);",
+                  "});",
+                  "pm.test('Student and login account are created', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code !== 201) {",
+                  "  pm.execution.setNextRequest(null);",
+                  "} else {",
+                  "  const student = pm.response.json();",
+                  "  pm.test('Student is assigned to the selected course', function () { pm.expect(student.course_id).to.eql(Number(pm.collectionVariables.get('course_id'))); });",
+                  "  pm.test('Password data is not returned', function () { pm.expect(student).not.to.have.property('password'); pm.expect(student).not.to.have.property('password_hash'); });",
+                  "  pm.collectionVariables.set('student_id', String(student.student_id));",
+                  "  pm.collectionVariables.set('student_username', student.username);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get all students and select another student",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/students"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin can list students', function () { pm.response.to.have.status(200); });",
+                  "const students = pm.response.json();",
+                  "const id = Number(pm.collectionVariables.get('student_id'));",
+                  "const created = Array.isArray(students) && students.find(s => Number(s.student_id) === id);",
+                  "pm.test('List includes the registered student and course details', function () { pm.expect(created).to.exist; pm.expect(created.course).to.have.property('course_code'); });",
+                  "if (Array.isArray(students)) {",
+                  "  const other = students.find(s => Number(s.student_id) !== id);",
+                  "  if (other) pm.collectionVariables.set('other_student_id', String(other.student_id));",
+                  "  const used = students.map(s => Number(s.student_id));",
+                  "  let candidate = 1;",
+                  "  while (used.includes(candidate) && candidate <= 9999) candidate++;",
+                  "  pm.collectionVariables.set('nonexistent_student_id', String(candidate));",
+                  "  let invalidStudent = 9999;",
+                  "  while (used.includes(invalidStudent) && invalidStudent > 0) invalidStudent--;",
+                  "  pm.collectionVariables.set('invalid_student_id', String(invalidStudent));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get student details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/students/{{student_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Student details include course information', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const student = pm.response.json();",
+                  "  pm.expect(student.student_id).to.eql(Number(pm.collectionVariables.get('student_id')));",
+                  "  pm.expect(student.course).to.have.property('course_name');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get students enrolled in selected course",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/courses/{{course_id}}/students"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Course roster contains only its students and includes the new student', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const students = pm.response.json();",
+                  "  const courseId = Number(pm.collectionVariables.get('course_id'));",
+                  "  const studentId = Number(pm.collectionVariables.get('student_id'));",
+                  "  pm.expect(students).to.be.an('array');",
+                  "  students.forEach(s => pm.expect(s.course_id).to.eql(courseId));",
+                  "  pm.expect(students.some(s => s.student_id === studentId)).to.equal(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update student and reassign course",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Updated\",\n  \"course_id\": {{new_course_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/students/{{student_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Student details and course were updated', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const student = pm.response.json();",
+                  "  pm.expect(student.first_name).to.eql('Updated');",
+                  "  pm.expect(student.course_id).to.eql(Number(pm.collectionVariables.get('new_course_id')));",
+                  "  pm.expect(student.email).to.eql(pm.collectionVariables.get('student_email'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Failed course reassignment rolls back",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"ShouldNotChange\",\n  \"course_id\": {{invalid_course_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/students/{{student_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid course assignment is rejected', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify failed update changed nothing",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/students/{{student_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Failed update left student unchanged', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const student = pm.response.json();",
+                  "  pm.expect(student.first_name).to.eql('Updated');",
+                  "  pm.expect(student.course.course_id).to.eql(Number(pm.collectionVariables.get('new_course_id')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register with duplicate email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Duplicate\",\n  \"last_name\": \"Email\",\n  \"email\": \"{{student_email}}\",\n  \"course_id\": {{course_id}},\n  \"password\": \"{{student_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/students"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Duplicate email is rejected', function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register with nonexistent course",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Invalid\",\n  \"last_name\": \"Course\",\n  \"email\": \"invalid-course-{{student_id}}@example.com\",\n  \"course_id\": {{invalid_course_id}},\n  \"password\": \"{{student_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/students"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Nonexistent course is rejected', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register with missing required field",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"last_name\": \"Missing\",\n  \"email\": \"missing-field-{{student_id}}@example.com\",\n  \"course_id\": {{course_id}},\n  \"password\": \"{{student_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/students"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Missing field is rejected', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register with invalid email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Invalid\",\n  \"last_name\": \"Email\",\n  \"email\": \"not-an-email\",\n  \"course_id\": {{course_id}},\n  \"password\": \"{{student_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/students"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid email is rejected', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register without password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Missing\",\n  \"last_name\": \"Password\",\n  \"email\": \"missing-password-{{student_id}}@example.com\",\n  \"course_id\": {{course_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/students"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Password is required', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update with empty body",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/students/{{student_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Empty update is rejected', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update with unknown field",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"unknown\":\"field\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/students/{{student_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unknown field is rejected', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get nonexistent student",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/students/{{invalid_student_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unknown student returns 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get roster for nonexistent course",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/courses/{{invalid_course_id}}/students"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unknown course roster returns 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create course with duplicate code",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"course_name\": \"Duplicate Course\",\n  \"course_code\": \"{{duplicate_course_code}}\",\n  \"course_duration\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/courses"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Duplicate course code is rejected', function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create course with negative duration",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"course_name\": \"Invalid Duration\",\n  \"course_code\": \"BAD-{{student_id}}\",\n  \"course_duration\": -1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/courses"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid duration is rejected', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Student can view own details",
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{student_username}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{student_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/students/{{student_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Student can view their own details', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const student = pm.response.json();",
+                  "  pm.expect(student.student_id).to.eql(Number(pm.collectionVariables.get('student_id')));",
+                  "  pm.expect(student.course.course_id).to.eql(Number(pm.collectionVariables.get('new_course_id')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Student cannot view another student",
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{student_username}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{student_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/students/{{other_student_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Student cannot view another student', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Student cannot list all students",
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{student_username}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{student_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/students"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Student cannot list students', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Student can view assigned course",
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{student_username}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{student_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/courses/{{new_course_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Student can view assigned course only', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().course_id).to.eql(Number(pm.collectionVariables.get('new_course_id')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Student cannot view another course",
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{student_username}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{student_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/courses/{{course_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Student cannot view an unrelated course', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Student cannot list courses",
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{student_username}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{student_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/courses"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Student cannot list courses', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Student cannot list a course roster",
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{student_username}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{student_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/courses/{{new_course_id}}/students"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Student cannot list a course roster', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Student cannot register a student",
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{student_username}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{student_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Forbidden\",\n  \"last_name\": \"Student\",\n  \"email\": \"forbidden-{{student_id}}@example.com\",\n  \"course_id\": {{new_course_id}},\n  \"password\": \"{{student_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/students"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Student cannot register accounts', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Student cannot create a course",
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{student_username}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{student_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"course_name\":\"Forbidden\",\"course_code\":\"FORBID-{{student_id}}\",\"course_duration\":1}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/courses"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Student cannot create courses', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Student cannot update their details",
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{student_username}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{student_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"first_name\":\"Forbidden\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/students/{{student_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Student cannot update details', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Student cannot delete their account",
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{student_username}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{student_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/students/{{student_id}}?mode=delete"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Student cannot delete accounts', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Restrict deletion of enrolled student",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/students/{{student_id}}?mode=restrict"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Restrict mode rejects deletion of enrolled student', function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify restricted student still exists",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/students/{{student_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Student remains after restricted deletion', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().student_id).to.eql(Number(pm.collectionVariables.get('student_id'))); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete temporary student and account",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/students/{{student_id}}?mode=delete"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Student and account are deleted successfully', function () {",
+                  "  pm.response.to.have.status(204);",
+                  "  pm.expect(pm.response.text()).to.eql('');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Deleted student returns 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/students/{{student_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Deleted student cannot be retrieved', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Associated course remains",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/courses/{{new_course_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Deleting student does not delete course', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Deleted student credentials return 401",
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{student_username}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{student_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/students/{{student_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Deleted login account is rejected', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Course Management - manual",
+      "description": "Optional standalone request; it creates a persistent course. Do not include this folder in the lifecycle run.",
+      "item": [
+        {
+          "name": "Create a course",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"course_name\": \"Postman Course\",\n  \"course_code\": \"{{new_course_code}}\",\n  \"course_duration\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/courses"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('new_course_code', 'PM' + Date.now().toString().slice(-10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Course created', function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

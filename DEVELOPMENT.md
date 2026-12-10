@@ -142,3 +142,28 @@ the same database transaction.
 
 Used cascading deletion to remove student accounts
 when the corresponding student is deleted.
+
+## Final testing
+
+The Postman Collection Runner completed one iteration in the
+`env` environment: 42 tests passed, 0 failed and 0 skipped.
+The run duration was 10.228 seconds and the average response
+time was 181 ms.
+
+The run verified course retrieval and registration, student retrieval,
+course enrollment filtering, student updates and reassignment, invalid
+inputs, failed-update rollback, admin and student permissions,
+authentication failures, restricted deletion, normal deletion and
+removal of the deleted student's login account. The deleted student
+returned 404, the deleted credentials returned 401, and the associated
+course remained available with status 200.
+
+The run also included the separate manual course-creation request,
+which returned 201 and created a persistent course. Avoid rerunning that
+request unless another course is intended. The Runner displayed a
+`GET /` response but did not persist its response body.
+
+A separate local standard-library HTTP harness run recorded 39 passed,
+0 failed across 39 requests. This is distinct from the Postman Runner
+result above. The temporary student and login account from that harness
+were deleted; the course remained.
