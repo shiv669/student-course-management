@@ -31,4 +31,12 @@ CREATE TABLE users (
     )
 );
 
+GRANT SELECT, INSERT, UPDATE, DELETE
+ON TABLE public.courses, public.students
+TO student_app;
+
 GRANT SELECT, INSERT ON TABLE public.users TO student_app;
+
+GRANT USAGE, SELECT
+ON SEQUENCE public.courses_course_id_seq, public.students_student_id_seq
+TO student_app;
