@@ -190,3 +190,9 @@ All 18 items were checked against the SQL schema, route/authentication code, and
 - [x] SQL schema and seed scripts are present for setup
 - [x] Postman v2.1 collection exported
 - [x] Testing results saved in `postman/test_results.md`
+
+A fresh-database setup was not run: the configured `student_app` role
+does not have `CREATEDB`, and local PostgreSQL administrator access
+requires a password that was not available in this session. The README
+contains the setup commands, but this clean-database path remains to be
+verified with administrator credentials.

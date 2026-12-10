@@ -43,17 +43,17 @@ psql -U postgres -d student_management -f sql/schema.sql
 psql -U postgres -d student_management -f sql/seed.sql
 ```
 
-The schema creates `courses`, `students`, and `users`, including primary keys, unique constraints, a student-to-course foreign key, and role checks. It also grants `student_app` the table and sequence privileges used by the API. Run the scripts as the table owner or a PostgreSQL administrator.
+The schema creates `courses`, `students`, and `users`, including primary keys, unique constraints, a student-to-course foreign key, an index on `students.course_id`, and role checks. It grants `student_app` SELECT/INSERT/UPDATE/DELETE on courses and students, SELECT/INSERT on users, and USAGE/SELECT on the course and student ID sequences. Run the scripts as the table owner or a PostgreSQL administrator.
 
-Copy `.env.example` to `.env` if `.env` does not already exist, then set the database connection values. Keep `.env` private; it is ignored by Git.
+Copy `.env.example` to `.env` if `.env` does not already exist. Set `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` to match the database and role you created. Use the password entered with `\password student_app` for `DB_PASSWORD`. Keep `.env` private; it is ignored by Git.
 
-If an administrator account does not already exist, create one:
+If an administrator account does not already exist, create one by running the account setup tool and choosing `admin`:
 
 ```powershell
 python auth.py
 ```
 
-Choose `admin` and enter a password of 12-128 characters when prompted. Student accounts are created automatically when an administrator registers a student.
+Enter and confirm a password of 12-128 characters when prompted. The tool stores a password hash, not the password. To manually create a login for an existing student, run `python auth.py`, choose `student`, and enter that student's ID. Normally, student login accounts are created automatically in the same transaction as student registration.
 
 ## Run the API
 
