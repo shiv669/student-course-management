@@ -73,3 +73,32 @@ inside the student response.
 Added handling for nonexistent students and invalid IDs.
 
 Used ORDER BY to return students in a consistent order.
+
+## Students enrolled in a course
+
+Added an endpoint to retrieve students belonging to
+a particular course.
+
+Used a WHERE condition on course_id to filter students.
+
+Checked course existence to distinguish an empty
+course from a nonexistent course.
+
+## Student updates
+
+Added a PATCH endpoint to modify student details
+and change the assigned course.
+
+Moved common student validation into a function
+shared by registration and update operations.
+
+Preserved existing fields when only selected
+fields were supplied.
+
+Checked course existence before reassignment.
+
+Used a row lock to prevent conflicting updates
+from overwriting unrelated student information.
+
+Used transactions to commit successful updates
+and roll back failed operations.
