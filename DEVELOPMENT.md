@@ -55,3 +55,21 @@ student registration.
 Added transaction commit and rollback handling.
 
 Used RETURNING to retrieve the newly created student.
+
+## Student retrieval
+
+Implemented endpoints to retrieve all students and
+individual students with their course information.
+
+Used SQL JOIN to retrieve related information in a
+single query instead of querying courses separately
+for each student.
+
+Reused the common SELECT query across both endpoints.
+
+Created a small function to organize course information
+inside the student response.
+
+Added handling for nonexistent students and invalid IDs.
+
+Used ORDER BY to return students in a consistent order.

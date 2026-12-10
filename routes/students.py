@@ -7,6 +7,35 @@ from db import get_db
 
 students = Blueprint("students", __name__)
 
+
+STUDENT_QUERY = """
+    select s.student_id, s.first_name, s.last_name, s.email,
+           c.course_id, c.course_name, c.course_code,
+           c.course_duration
+    from students s
+    join courses c
+    on s.course_id = c.course_id
+"""
+
+def student_details(row):
+    course = {
+        "course_id": row["course_id"],
+        "course_name": row["course_name"],
+        "course_code": row["course_code"],
+        "course_duration": row["course_duration"]
+    }
+
+    student = {
+        "student_id": row["student_id"],
+        "first_name": row["first_name"],
+        "last_name": row["last_name"],
+        "email": row["email"],
+        "course": course
+    }
+
+    return student
+
+
 @students.route("/students", methods=["POST"])
 def add_student():
     data = request.get_json(silent=True)
@@ -93,3 +122,39 @@ def add_student():
     except Error:
         conn.rollback()
         raise
+
+@students.route("/students", methods=["GET"])
+def get_students():
+    conn = get_db()
+
+    with conn.cursor() as cursor:
+        query = STUDENT_QUERY + " order by s.student_id"
+        cursor.execute(query)
+        rows = cursor.fetchall()
+
+    result = []
+
+    for row in rows:
+        student = student_details(row)
+        result.append(student)
+
+    return jsonify(result), 200
+
+@students.route("/students/<int:student_id>", methods=["GET"])
+def get_student(student_id):
+    if student_id <= 0 or student_id > 9999:
+        return jsonify({"error": "invalid student ID"}), 400
+
+    conn = get_db()
+
+    with conn.cursor() as cursor:
+        query = STUDENT_QUERY + " where s.student_id = %s"
+        cursor.execute(query, (student_id,))
+        row = cursor.fetchone()
+
+    if row is None:
+        return jsonify({"error": "student not found"}), 404
+
+    student = student_details(row)
+
+    return jsonify(student), 200
